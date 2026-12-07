@@ -1,0 +1,204 @@
+---
+import { OG_IMAGE, SITE_NAME, isNoindex } from '../lib/site';
+
+interface Props {
+  title: string;
+  description: string;
+  path: string;
+  /** false → noindex даже в проде (юридическая вычитка не пройдена). */
+  reviewed?: boolean;
+  ogType?: 'website' | 'article';
+  /** Дата изменения для article:modified_time. */
+  modified?: Date;
+  image?: { src: string; width: number; height: number; alt: string };
+  jsonLd?: Record<string, unknown>[];
+}
+const {
+  title,
+  description,
+  path,
+  reviewed = true,
+  ogType = 'website',
+  modified,
+  image = OG_IMAGE,
+  jsonLd = [],
+} = Astro.props;
+
+const site = Astro.site!;
+const canonical = new URL(path, site).href;
+const imageUrl = new URL(image.src, site).href;
+const noindex = isNoindex(reviewed);
+
+// Организация и сайт — на каждой странице, остальные сущности ссылаются на них по @id.
+const base = [
+  {
+    '@context': 'https://schema.org',
+    '@type': 'Organization',
+    '@id': new URL('/#organization', site).href,
+    name: SITE_NAME,
+    url: new URL('/', site).href,
+    logo: new URL('/favicon.svg', site).href,
+  },
+  {
+    '@context': 'https://schema.org',
+    '@type': 'WebSite',
+    '@id': new URL('/#website', site).href,
+    name: SITE_NAME,
+    url: new URL('/', site).href,
+    inLanguage: 'uk',
+    publisher: { '@id': new URL('/#organization', site).href },
+  },
+];
+const ld = [...base, ...jsonLd].map((o) => JSON.stringify(o).replace(/</g, '\\u003c'));
+---
+
+<!doctype html>
+<html lang="uk">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{title}</title>
+    <meta name="description" content={description} />
+    <link rel="canonical" href={canonical} />
+    <meta
+      name="robots"
+      content={noindex ? 'noindex, nofollow' : 'index, follow, max-snippet:-1, max-image-preview:large'}
+    />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="sitemap" href="/sitemap-index.xml" />
+
+    <meta property="og:type" content={ogType} />
+    <meta property="og:locale" content="uk_UA" />
+    <meta property="og:site_name" content={SITE_NAME} />
+    <meta property="og:title" content={title} />
+    <meta property="og:description" content={description} />
+    <meta property="og:url" content={canonical} />
+    <meta property="og:image" content={imageUrl} />
+    <meta property="og:image:type" content="image/png" />
+    <meta property="og:image:width" content={String(image.width)} />
+    <meta property="og:image:height" content={String(image.height)} />
+    <meta property="og:image:alt" content={image.alt} />
+    {
+      ogType === 'article' && modified && (
+        <meta property="article:modified_time" content={modified.toISOString()} />
+      )
+    }
+    {ogType === 'article' && <meta property="article:section" content="Рапорти" />}
+
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content={title} />
+    <meta name="twitter:description" content={description} />
+    <meta name="twitter:image" content={imageUrl} />
+    <meta name="twitter:image:alt" content={image.alt} />
+
+    <meta name="theme-color" content="#3f5d3a" />
+    {ld.map((s) => <script type="application/ld+json" set:html={s} />)}
+  </head>
+  <body>
+    <header class="site-header">
+      <div class="wrap bar">
+        <a class="brand" href="/">Арсенал 7</a>
+        <nav aria-label="Основне меню">
+          <a href="/ua/raporty/">Рапорти</a>
+        </nav>
+      </div>
+    </header>
+    <main class="wrap">
+      <slot />
+    </main>
+    <footer class="site-footer">
+      <div class="wrap">
+        <p>
+          Матеріали сайту мають інформаційний характер і не є індивідуальною юридичною консультацією.
+          Законодавство змінюється — перед подачею документів перевіряйте актуальну редакцію норм і
+          вимоги вашої військової частини.
+        </p>
+      </div>
+    </footer>
+  </body>
+</html>
+
+<style is:global>
+  :root {
+    --bg: #fafaf7;
+    --surface: #ffffff;
+    --text: #1b1f1a;
+    --muted: #5d655b;
+    --line: #dfe3da;
+    --accent: #3f5d3a;
+    --accent-ink: #ffffff;
+    --mark: #fff3b0;
+    --warn-bg: #fff4e5;
+    --warn-line: #f0b86a;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #141713;
+      --surface: #1c201b;
+      --text: #e8ece4;
+      --muted: #a0a89d;
+      --line: #2e342c;
+      --accent: #8fb487;
+      --accent-ink: #11140f;
+      --mark: #4a4420;
+      --warn-bg: #2b2418;
+      --warn-line: #7a5a2a;
+    }
+  }
+  * { box-sizing: border-box; }
+  html { -webkit-text-size-adjust: 100%; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--text);
+    font: 17px/1.6 system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+  }
+  a { color: var(--accent); }
+  .wrap { max-width: 1080px; margin: 0 auto; padding: 0 16px; }
+  .site-header { border-bottom: 1px solid var(--line); background: var(--surface); }
+  .site-header .bar { display: flex; align-items: center; justify-content: space-between; height: 56px; }
+  .brand { font-weight: 800; letter-spacing: .02em; text-decoration: none; color: var(--text); }
+  .site-header nav a { margin-left: 16px; text-decoration: none; font-weight: 600; }
+  main { padding-top: 20px; padding-bottom: 48px; }
+  h1 { font-size: clamp(1.6rem, 4.5vw, 2.3rem); line-height: 1.2; margin: .3em 0 .4em; }
+  h2 { font-size: 1.35rem; margin: 1.8em 0 .5em; line-height: 1.3; }
+  .lead { color: var(--muted); font-size: 1.05rem; margin-top: 0; }
+  .meta { color: var(--muted); font-size: .9rem; }
+  .crumbs { font-size: .9rem; color: var(--muted); }
+  .crumbs a { color: var(--muted); }
+  .crumbs span[aria-hidden] { margin: 0 6px; }
+  .prose { max-width: 760px; }
+  .prose ul, .prose ol { padding-left: 1.3em; }
+  .card-list { list-style: none; padding: 0; display: grid; gap: 10px; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); }
+  .card-list a {
+    display: block; padding: 12px 14px; border: 1px solid var(--line); border-radius: 10px;
+    background: var(--surface); text-decoration: none; color: var(--text); font-weight: 600;
+  }
+  .card-list a:hover { border-color: var(--accent); }
+  details.faq { border-bottom: 1px solid var(--line); padding: 10px 0; max-width: 760px; }
+  details.faq summary { cursor: pointer; font-weight: 600; }
+  details.faq p { margin: .6em 0 0; color: var(--muted); }
+  .draft {
+    background: var(--warn-bg); border: 1px solid var(--warn-line); border-radius: 10px;
+    padding: 10px 14px; margin: 10px 0 16px; font-size: .95rem;
+  }
+  .site-footer { border-top: 1px solid var(--line); color: var(--muted); font-size: .85rem; padding: 18px 0 32px; }
+
+  /* Документ-превью (используется генератором) */
+  .paper {
+    background: #fff; color: #111; border: 1px solid var(--line); border-radius: 6px;
+    padding: 28px 24px; font: 16px/1.45 'Times New Roman', Times, serif; min-height: 320px;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, .08);
+  }
+  .paper .row { white-space: pre-wrap; min-height: 1.45em; }
+  .paper .row.right { margin-left: 48%; }
+  .paper .row.center { text-align: center; font-weight: 700; letter-spacing: .08em; }
+  .paper .ph { background: var(--mark); color: #111; border-radius: 2px; }
+
+  @media print {
+    body.printing > *:not(#print-root) { display: none !important; }
+    body.printing #print-root { display: block !important; }
+    #print-root .paper { border: 0; box-shadow: none; padding: 0; font-size: 14pt; }
+    #print-root .paper .ph { background: none; }
+  }
+</style>

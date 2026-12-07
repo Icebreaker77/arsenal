@@ -1,16 +1,59 @@
-// @ts-check
-import mdx from '@astrojs/mdx';
-import sitemap from '@astrojs/sitemap';
 import { defineConfig } from 'astro/config';
+import sitemap from '@astrojs/sitemap';
+import { readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { IS_PROD, SITE } from './src/lib/site.ts';
+
+const CONTENT_DIR = fileURLToPath(new URL('./src/content/raporty/', import.meta.url));
+
+// Все .md коллекции → { url, reviewed }. reviewed по умолчанию true, false — только если явно указано.
+function pages(dir = CONTENT_DIR, base = '') {
+  const out = [];
+  for (const name of readdirSync(dir)) {
+    const full = join(dir, name);
+    if (statSync(full).isDirectory()) {
+      out.push(...pages(full, `${base}${name}/`));
+    } else if (name.endsWith('.md')) {
+      const head = readFileSync(full, 'utf8').split('---')[1] ?? '';
+      out.push({
+        url: `${SITE}/ua/raporty/${base}${name.replace(/\.md$/, '')}/`,
+        reviewed: !/^reviewed:\s*false\s*$/m.test(head),
+      });
+    }
+  }
+  return out;
+}
+
+// В проде непроверенные страницы (noindex) не попадают в sitemap. Вне прода sitemap полный —
+// сайт и так закрыт от индексации целиком.
+const all = pages();
+const excluded = new Set(IS_PROD ? all.filter((p) => !p.reviewed).map((p) => p.url) : []);
+if (IS_PROD && all.every((p) => !p.reviewed)) excluded.add(`${SITE}/ua/raporty/`);
+
+// Вне прода — заголовок X-Robots-Tag на весь сайт (Cloudflare Pages читает dist/_headers).
+const headers = () => ({
+  name: 'arsenal-headers',
+  hooks: {
+    'astro:build:done': ({ dir }) => {
+      const rules = [
+        '/*',
+        '  X-Content-Type-Options: nosniff',
+        '  Referrer-Policy: strict-origin-when-cross-origin',
+        ...(IS_PROD ? [] : ['  X-Robots-Tag: noindex, nofollow']),
+        '',
+        '/_astro/*',
+        '  Cache-Control: public, max-age=31536000, immutable',
+        '',
+      ];
+      writeFileSync(new URL('_headers', dir), rules.join('\n'));
+    },
+  },
+});
 
 export default defineConfig({
-  site: 'https://arsenal-7.com',
-  output: 'static',
+  site: SITE,
   trailingSlash: 'always',
   build: { format: 'directory' },
-  i18n: { defaultLocale: 'ru', locales: ['ru', { path: 'ua', codes: ['uk'] }], routing: { prefixDefaultLocale: false } },
-  integrations: [mdx(), sitemap({
-    filter: (page) => !page.includes('/privacy/') && !page.includes('/404/') && !page.includes('/guides/'),
-    lastmod: new Date('2026-10-28T00:00:00.000Z'),
-  })],
+  integrations: [sitemap({ filter: (page) => !excluded.has(page) }), headers()],
 });
