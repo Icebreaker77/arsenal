@@ -7,6 +7,7 @@ import { IS_PROD, SITE } from './src/lib/site.ts';
 
 const CONTENT_DIR = fileURLToPath(new URL('./src/content/raporty/', import.meta.url));
 
+
 // Все .md коллекции → { url, reviewed }. reviewed по умолчанию true, false — только если явно указано.
 function pages(dir = CONTENT_DIR, base = '') {
   const out = [];
