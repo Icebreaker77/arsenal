@@ -11,20 +11,14 @@ try {
   /* .env нет — ок */
 }
 
-// Боевой режим включается только переменной окружения PRODUCTION (любое значение, кроме 0/false/no).
-// Без неё (локально, превью-деплои) сайт собирается целиком — все страницы видны, в ссылках и sitemap, —
-// но закрыт от поисковиков: noindex на каждой странице, X-Robots-Tag и `Disallow: /` в robots.txt.
-const raw = (process.env.PRODUCTION ?? '').trim().toLowerCase();
-export const IS_PROD = raw !== '' && !['0', 'false', 'no', 'off'].includes(raw);
-
-/** Страница видна в перелинковке/хабе/sitemap. Вне прода видно всё. */
-export const isListed = (reviewed: boolean) => reviewed || !IS_PROD;
+/** Страница видна в перелинковке/хабе/sitemap. */
+export const isListed = (reviewed: boolean) => reviewed;
 
 /** Нужен ли noindex на странице. */
-export const isNoindex = (reviewed = true) => !IS_PROD || !reviewed;
+export const isNoindex = (reviewed = true) => !reviewed;
 
-// Аналитика подключается только в проде. Пустое значение → счётчик не выводится.
-// CF_BEACON_TOKEN — Cloudflare Web Analytics (не нужен, если включено авто-внедрение в настройках Pages).
+// Аналитика. Пустое значение → счётчик не выводится. В `astro dev` не подключается.
+// CF_BEACON_TOKEN — Cloudflare Web Analytics (не нужен, если включено авто-внедрение в настройках Cloudflare).
 // GA_ID — Google Analytics 4 (G-XXXXXXX), работает без cookie, см. src/components/Analytics.astro.
-export const CF_BEACON_TOKEN = IS_PROD ? (process.env.CF_BEACON_TOKEN ?? '').trim() : '';
-export const GA_ID = IS_PROD ? (process.env.GA_ID ?? '').trim() : '';
+export const CF_BEACON_TOKEN = (process.env.CF_BEACON_TOKEN ?? '').trim();
+export const GA_ID = (process.env.GA_ID ?? '').trim();

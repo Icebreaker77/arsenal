@@ -3,7 +3,7 @@ import sitemap from '@astrojs/sitemap';
 import { readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { IS_PROD, SITE } from './src/lib/site.ts';
+import { SITE } from './src/lib/site.ts';
 
 const CONTENT_DIR = fileURLToPath(new URL('./src/content/raporty/', import.meta.url));
 
@@ -26,13 +26,12 @@ function pages(dir = CONTENT_DIR, base = '') {
   return out;
 }
 
-// В проде непроверенные страницы (noindex) не попадают в sitemap. Вне прода sitemap полный —
-// сайт и так закрыт от индексации целиком.
+// Непроверенные страницы (noindex) не попадают в sitemap.
 const all = pages();
-const excluded = new Set(IS_PROD ? all.filter((p) => !p.reviewed).map((p) => p.url) : []);
-if (IS_PROD && all.every((p) => !p.reviewed)) excluded.add(`${SITE}/raporty/`);
+const excluded = new Set(all.filter((p) => !p.reviewed).map((p) => p.url));
+if (all.every((p) => !p.reviewed)) excluded.add(`${SITE}/raporty/`);
 
-// Вне прода — заголовок X-Robots-Tag на весь сайт (Cloudflare Pages читает dist/_headers).
+// Заголовки для Cloudflare (читает dist/_headers).
 const headers = () => ({
   name: 'arsenal-headers',
   hooks: {
@@ -41,7 +40,6 @@ const headers = () => ({
         '/*',
         '  X-Content-Type-Options: nosniff',
         '  Referrer-Policy: strict-origin-when-cross-origin',
-        ...(IS_PROD ? [] : ['  X-Robots-Tag: noindex, nofollow']),
         '',
         '/_astro/*',
         '  Cache-Control: public, max-age=31536000, immutable',

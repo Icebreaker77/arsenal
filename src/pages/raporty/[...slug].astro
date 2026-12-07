@@ -20,7 +20,7 @@ const path = `/raporty/${entry.id}/`;
 const url = SITE + path;
 
 const byOrder = (a: (typeof all)[number], b: (typeof all)[number]) => a.data.order - b.data.order;
-// В проде ссылаемся только на проверенные страницы (непроверенные — noindex); вне прода и в dev видно всё.
+// Ссылаемся только на проверенные страницы (непроверенные — noindex); в dev видно всё.
 const visible = (e: (typeof all)[number]) => isListed(e.data.reviewed) || import.meta.env.DEV;
 
 const parentId = entry.id.includes('/') ? entry.id.split('/')[0] : null;
@@ -134,7 +134,7 @@ if (d.faq.length) {
     {
       !d.reviewed && import.meta.env.DEV && (
         <div class="draft">
-          <strong>Чернетка.</strong> Сторінка не пройшла юридичну вичитку: у проді на ній стоїть noindex, і її немає в sitemap.
+          <strong>Чернетка.</strong> Сторінка не пройшла юридичну вичитку: на ній стоїть noindex, і її немає в sitemap.
           Після перевірки змініть <code>reviewed</code> на <code>true</code> у frontmatter.
         </div>
       )
