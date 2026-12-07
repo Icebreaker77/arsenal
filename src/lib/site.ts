@@ -17,8 +17,9 @@ export const isListed = (reviewed: boolean) => reviewed;
 /** Нужен ли noindex на странице. */
 export const isNoindex = (reviewed = true) => !reviewed;
 
-// Аналитика. Пустое значение → счётчик не выводится. В `astro dev` не подключается.
-// CF_BEACON_TOKEN — Cloudflare Web Analytics (не нужен, если включено авто-внедрение в настройках Cloudflare).
-// GA_ID — Google Analytics 4 (G-XXXXXXX), работает без cookie, см. src/components/Analytics.astro.
+// Аналитика. В `astro dev` не подключается. ID не секретные (видны в HTML), поэтому заданы в коде;
+// переменная окружения при сборке (если задана) их переопределяет. Пустая строка → счётчик отключён.
+// GTM_ID — Google Tag Manager (GTM-XXXXXXX). GA4 и прочие теги настраиваются внутри контейнера GTM.
+// CF_BEACON_TOKEN — Cloudflare Web Analytics (не нужен, если включено авто-внедрение в Cloudflare).
+export const GTM_ID = (process.env.GTM_ID ?? 'GTM-MC2V5LTQ').trim();
 export const CF_BEACON_TOKEN = (process.env.CF_BEACON_TOKEN ?? '').trim();
-export const GA_ID = (process.env.GA_ID ?? '').trim();

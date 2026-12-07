@@ -121,11 +121,12 @@ for (const raw of template.replace(/\n+$/, '').split('\n')) {
     };
     const plain = () => (paper.innerText || '').replace(/ /g, ' ').trim();
     const slug = (root.dataset.slug || 'raport').replace(/\//g, '-');
-    // Аналитика: только действие и slug, без содержимого полей. Без GA — no-op.
-    const track = (action: 'copy' | 'print' | 'download') =>
-      (window as unknown as { gtag?: (...a: unknown[]) => void }).gtag?.('event', `report_${action}`, {
-        report: root.dataset.slug || 'raport',
-      });
+    // Аналитика: в dataLayer (GTM) уходит только действие и slug, без содержимого полей.
+    // В GTM: триггер «Специальное событие» report_copy / report_print / report_download, параметр report.
+    const track = (action: 'copy' | 'print' | 'download') => {
+      const w = window as unknown as { dataLayer?: Record<string, unknown>[] };
+      w.dataLayer?.push({ event: `report_${action}`, report: root.dataset.slug || 'raport' });
+    };
 
     document.getElementById('btn-copy')?.addEventListener('click', async () => {
       try {

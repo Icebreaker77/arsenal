@@ -67,6 +67,7 @@ const ld = [...base, ...jsonLd].map((o) => JSON.stringify(o).replace(/</g, '\\u0
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <Analytics />
     <title>{title}</title>
     <meta name="description" content={description} />
     <link rel="canonical" href={canonical} />
@@ -114,9 +115,9 @@ const ld = [...base, ...jsonLd].map((o) => JSON.stringify(o).replace(/</g, '\\u0
 
     <meta name="theme-color" content="#3f5d3a" />
     {ld.map((s) => <script type="application/ld+json" set:html={s} />)}
-    <Analytics />
   </head>
   <body>
+    <Analytics part="body" />
     <header class="site-header">
       <div class="wrap bar">
         <a class="brand" href="/">Арсенал 7</a>
