@@ -29,22 +29,15 @@ npm run build    # dist/
 
 Подтип кладётся в папку pillar-страницы (`zvilnennya/…`) — хлебные крошки, перелинковка и хаб подхватят его сами.
 
-## Режимы сборки: `PRODUCTION`
+## Индексация
 
-| | без `PRODUCTION` (локально, превью) | `PRODUCTION=1` (боевой деплой) |
-|---|---|---|
-| страницы | все, включая `reviewed: false`, есть в хабе, перелинковке и sitemap | `reviewed: false` скрыты из хаба/перелинковки/sitemap |
-| `<meta name="robots">` | `noindex, nofollow` на всех | `index, follow` (у `reviewed: false` — `noindex`) |
-| `robots.txt` | `Disallow: /` | `Allow: /` + Sitemap |
-| `dist/_headers` | `X-Robots-Tag: noindex, nofollow` | без него |
-
-Переменная берётся из окружения или из `.env` (см. `.env.example`). Значения `0/false/no/off` = не прод.
-В Cloudflare Pages задайте `PRODUCTION=1` только для Production-окружения.
+Сайт индексируется всегда: `index, follow`, `robots.txt` с `Allow: /` и Sitemap.
+Исключения — страницы с `reviewed: false` и домен `*.pages.dev` (дубль прода, закрыт через `X-Robots-Tag` в `dist/_headers`).
 
 ## Флаг `reviewed` (юридическая вычитка)
 
 - По умолчанию `true` — указывать не нужно.
-- `reviewed: false`: в проде `noindex, nofollow`, страницы нет в sitemap и на неё не ведут ссылки; в `npm run dev` сверху плашка «Чернетка».
+- `reviewed: false`: `noindex, nofollow`, страницы нет в sitemap и на неё не ведут ссылки; в `npm run dev` сверху плашка «Чернетка».
 
 ## Шаблон рапорта
 
@@ -80,7 +73,7 @@ npm run build    # dist/
 
 ## Аналитика
 
-`src/components/Analytics.astro`, подключается только при `PRODUCTION`:
+`src/components/Analytics.astro`, подключается во всех сборках, кроме `astro dev`:
 
 - `CF_BEACON_TOKEN` — Cloudflare Web Analytics (без cookie). Не нужен, если в Pages включено авто-внедрение.
 - `GA_ID` — GA4 в режиме без cookie (Consent Mode `denied`), баннер не нужен. Генератор шлёт события

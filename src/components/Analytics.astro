@@ -4,12 +4,14 @@ import { CF_BEACON_TOKEN, GA_ID } from '../lib/site';
 // Важно: аудитория — военные, в форму вводят номер части и ФИО.
 // Сюда НЕЛЬЗЯ добавлять запись сессий (Clarity, Hotjar и т.п.) и нельзя отправлять значения полей.
 // Генератор шлёт только факт действия и slug рапорта (см. track() в ReportGenerator.astro).
-const cfBeacon = CF_BEACON_TOKEN ? JSON.stringify({ token: CF_BEACON_TOKEN }) : '';
-const gaInit = GA_ID
+const on = !import.meta.env.DEV;
+const cfBeacon = on && CF_BEACON_TOKEN ? JSON.stringify({ token: CF_BEACON_TOKEN }) : '';
+const gaId = on ? GA_ID : '';
+const gaInit = gaId
   ? `window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments)}` +
     // Без cookie: GA шлёт обезличенные пинги, баннер согласия не нужен.
     `gtag('consent','default',{analytics_storage:'denied',ad_storage:'denied',ad_user_data:'denied',ad_personalization:'denied'});` +
-    `gtag('js',new Date());gtag('config',${JSON.stringify(GA_ID)});`
+    `gtag('js',new Date());gtag('config',${JSON.stringify(gaId)});`
   : '';
 ---
 
@@ -23,5 +25,5 @@ const gaInit = GA_ID
     />
   )
 }
-{GA_ID && <script is:inline async src={`https://www.googletagmanager.com/gtag/js?id=${GA_ID}`} />}
+{gaId && <script is:inline async src={`https://www.googletagmanager.com/gtag/js?id=${gaId}`} />}
 {gaInit && <script is:inline set:html={gaInit} />}
