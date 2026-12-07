@@ -73,11 +73,14 @@ npm run build    # dist/
 
 ## Аналитика
 
-`src/components/Analytics.astro`, подключается во всех сборках, кроме `astro dev`:
+`src/components/Analytics.astro`, подключается во всех сборках, кроме `astro dev`. ID заданы в `src/lib/site.ts`
+(не секретные — видны в HTML); переменная окружения **на этапе сборки** их переопределяет:
 
-- `CF_BEACON_TOKEN` — Cloudflare Web Analytics (без cookie). Не нужен, если в Pages включено авто-внедрение.
-- `GA_ID` — GA4 в режиме без cookie (Consent Mode `denied`), баннер не нужен. Генератор шлёт события
-  `report_copy`, `report_print`, `report_download` с параметром `report` (slug).
+- `GTM_ID` — Google Tag Manager (`GTM-MC2V5LTQ`). GA4 настраивается внутри контейнера. Consent Mode по умолчанию
+  `denied` — GA4 работает без cookie, баннер не нужен.
+- `CF_BEACON_TOKEN` — Cloudflare Web Analytics (без cookie). Не нужен, если включено авто-внедрение.
+
+Генератор пушит в `dataLayer` события `report_copy`, `report_print`, `report_download` с параметром `report` (slug).
 
 Запись сессий (Clarity, Hotjar) не подключать и значения полей формы никуда не отправлять: пользователи вводят номер части и ФИО.
 
