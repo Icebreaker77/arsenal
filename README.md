@@ -3,8 +3,8 @@
 Astro (статика). Контент — markdown в `src/content/raporty/`, URL повторяет путь файла:
 
 ```
-src/content/raporty/zvilnennya.md                    → /ua/raporty/zvilnennya/
-src/content/raporty/zvilnennya/simeini-obstavyny.md  → /ua/raporty/zvilnennya/simeini-obstavyny/
+src/content/raporty/zvilnennya.md                    → /raporty/zvilnennya/
+src/content/raporty/zvilnennya/simeini-obstavyny.md  → /raporty/zvilnennya/simeini-obstavyny/
 ```
 
 Один файл = одна страница = один поисковый запрос. Структура: хаб → pillar → подтипы.
@@ -56,7 +56,8 @@ npm run build    # dist/
 
 | URL | Основной запрос |
 |---|---|
-| `/ua/raporty/` | рапорт зразок, зразки рапортів, рапорт зразок написання зсу |
+| `/` | бренд, общие запросы (запросы разделов здесь не таргетируем) |
+| `/raporty/` | рапорт зразок, зразки рапортів, рапорт зразок написання зсу |
 | `/zvilnennya/` | зразок рапорта на звільнення |
 | `/zvilnennya/simeini-obstavyny/` | рапорт на звільнення за сімейними обставинами зразок |
 | `/zvilnennya/stan-zdorovya/` | зразок рапорта на звільнення з зсу за станом здоров я |
@@ -68,6 +69,24 @@ npm run build    # dist/
 | `/ozdorovchi/` | рапорт на оздоровчі зразок |
 | `/materialna-dopomoha/` | зразок рапорта на матеріальну допомогу |
 | `/vyizd-za-mezhi-harnizonu/` | рапорт на виїзд за межі гарнізону зразок |
+
+## Языки
+
+- Украинский — основной, в корне без префикса: `/raporty/…`. Старые `/ua/*` → 301 на корень (`public/_redirects`).
+- Русский (позже) — с префиксом `/ru/`: `/ru/raporty/…`. Хелперы — `src/lib/i18n.ts` (`localePath`).
+- Чтобы связать переводы, передайте в `Base` `lang` и `alternates={{ uk: '/raporty/vlk/', ru: '/ru/raporty/vlk/' }}` —
+  `hreflang` (+ `x-default` → uk) и `og:locale:alternate` выводятся автоматически, только когда версий больше одной.
+- Русский перевод — отдельная страница под русскую семантику, не машинная копия украинской.
+
+## Аналитика
+
+`src/components/Analytics.astro`, подключается только при `PRODUCTION`:
+
+- `CF_BEACON_TOKEN` — Cloudflare Web Analytics (без cookie). Не нужен, если в Pages включено авто-внедрение.
+- `GA_ID` — GA4 в режиме без cookie (Consent Mode `denied`), баннер не нужен. Генератор шлёт события
+  `report_copy`, `report_print`, `report_download` с параметром `report` (slug).
+
+Запись сессий (Clarity, Hotjar) не подключать и значения полей формы никуда не отправлять: пользователи вводят номер части и ФИО.
 
 ## OG / Schema
 

@@ -121,11 +121,17 @@ for (const raw of template.replace(/\n+$/, '').split('\n')) {
     };
     const plain = () => (paper.innerText || '').replace(/ /g, ' ').trim();
     const slug = (root.dataset.slug || 'raport').replace(/\//g, '-');
+    // Аналитика: только действие и slug, без содержимого полей. Без GA — no-op.
+    const track = (action: 'copy' | 'print' | 'download') =>
+      (window as unknown as { gtag?: (...a: unknown[]) => void }).gtag?.('event', `report_${action}`, {
+        report: root.dataset.slug || 'raport',
+      });
 
     document.getElementById('btn-copy')?.addEventListener('click', async () => {
       try {
         await navigator.clipboard.writeText(plain());
         say('Текст скопійовано.');
+        track('copy');
       } catch {
         const ta = document.createElement('textarea');
         ta.value = plain();
@@ -134,6 +140,7 @@ for (const raw of template.replace(/\n+$/, '').split('\n')) {
         document.execCommand('copy');
         ta.remove();
         say('Текст скопійовано.');
+        track('copy');
       }
     });
 
@@ -148,6 +155,7 @@ for (const raw of template.replace(/\n+$/, '').split('\n')) {
       box.innerHTML = paper.outerHTML.replace(' id="paper"', '');
       box.hidden = false;
       document.body.classList.add('printing');
+      track('print');
       window.print();
     });
     window.addEventListener('afterprint', () => {
@@ -174,6 +182,7 @@ for (const raw of template.replace(/\n+$/, '').split('\n')) {
       a.remove();
       setTimeout(() => URL.revokeObjectURL(a.href), 2000);
       say('Файл завантажено.');
+      track('download');
     });
   }
 </script>
