@@ -22,3 +22,9 @@ export const isListed = (reviewed: boolean) => reviewed || !IS_PROD;
 
 /** Нужен ли noindex на странице. */
 export const isNoindex = (reviewed = true) => !IS_PROD || !reviewed;
+
+// Аналитика подключается только в проде. Пустое значение → счётчик не выводится.
+// CF_BEACON_TOKEN — Cloudflare Web Analytics (не нужен, если включено авто-внедрение в настройках Pages).
+// GA_ID — Google Analytics 4 (G-XXXXXXX), работает без cookie, см. src/components/Analytics.astro.
+export const CF_BEACON_TOKEN = IS_PROD ? (process.env.CF_BEACON_TOKEN ?? '').trim() : '';
+export const GA_ID = IS_PROD ? (process.env.GA_ID ?? '').trim() : '';

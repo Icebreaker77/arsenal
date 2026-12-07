@@ -17,7 +17,7 @@ function pages(dir = CONTENT_DIR, base = '') {
     } else if (name.endsWith('.md')) {
       const head = readFileSync(full, 'utf8').split('---')[1] ?? '';
       out.push({
-        url: `${SITE}/ua/raporty/${base}${name.replace(/\.md$/, '')}/`,
+        url: `${SITE}/raporty/${base}${name.replace(/\.md$/, '')}/`,
         reviewed: !/^reviewed:\s*false\s*$/m.test(head),
       });
     }
@@ -29,7 +29,7 @@ function pages(dir = CONTENT_DIR, base = '') {
 // сайт и так закрыт от индексации целиком.
 const all = pages();
 const excluded = new Set(IS_PROD ? all.filter((p) => !p.reviewed).map((p) => p.url) : []);
-if (IS_PROD && all.every((p) => !p.reviewed)) excluded.add(`${SITE}/ua/raporty/`);
+if (IS_PROD && all.every((p) => !p.reviewed)) excluded.add(`${SITE}/raporty/`);
 
 // Вне прода — заголовок X-Robots-Tag на весь сайт (Cloudflare Pages читает dist/_headers).
 const headers = () => ({
@@ -45,6 +45,10 @@ const headers = () => ({
         '/_astro/*',
         '  Cache-Control: public, max-age=31536000, immutable',
         '',
+        // Прод-деплой доступен и на *.pages.dev — это дубль основного домена, закрываем всегда.
+        'https://:project.pages.dev/*',
+        '  X-Robots-Tag: noindex, nofollow',
+        '',
       ];
       writeFileSync(new URL('_headers', dir), rules.join('\n'));
     },
@@ -55,5 +59,11 @@ export default defineConfig({
   site: SITE,
   trailingSlash: 'always',
   build: { format: 'directory' },
+  // Украинский — в корне без префикса, русский (когда появится) — /ru/….
+  i18n: {
+    locales: ['uk', 'ru'],
+    defaultLocale: 'uk',
+    routing: { prefixDefaultLocale: false },
+  },
   integrations: [sitemap({ filter: (page) => !excluded.has(page) }), headers()],
 });

@@ -1,5 +1,7 @@
 ---
 import { OG_IMAGE, SITE_NAME, isNoindex } from '../lib/site';
+import Analytics from '../components/Analytics.astro';
+import { DEFAULT_LOCALE, HTML_LANG, OG_LOCALE, type Alternates, type Locale } from '../lib/i18n';
 
 interface Props {
   title: string;
@@ -12,6 +14,9 @@ interface Props {
   modified?: Date;
   image?: { src: string; width: number; height: number; alt: string };
   jsonLd?: Record<string, unknown>[];
+  lang?: Locale;
+  /** Переводы этой страницы. hreflang выводится, только когда версий больше одной. */
+  alternates?: Alternates;
 }
 const {
   title,
@@ -22,12 +27,17 @@ const {
   modified,
   image = OG_IMAGE,
   jsonLd = [],
+  lang = DEFAULT_LOCALE,
+  alternates = {},
 } = Astro.props;
 
 const site = Astro.site!;
 const canonical = new URL(path, site).href;
 const imageUrl = new URL(image.src, site).href;
 const noindex = isNoindex(reviewed);
+const versions = Object.entries({ ...alternates, [lang]: path }) as [Locale, string][];
+const hreflang = versions.length > 1 ? versions : [];
+const xDefault = hreflang.length ? (alternates[DEFAULT_LOCALE] ?? (lang === DEFAULT_LOCALE ? path : undefined)) : undefined;
 
 // Организация и сайт — на каждой странице, остальные сущности ссылаются на них по @id.
 const base = [
@@ -45,7 +55,7 @@ const base = [
     '@id': new URL('/#website', site).href,
     name: SITE_NAME,
     url: new URL('/', site).href,
-    inLanguage: 'uk',
+    inLanguage: HTML_LANG[lang],
     publisher: { '@id': new URL('/#organization', site).href },
   },
 ];
@@ -53,13 +63,19 @@ const ld = [...base, ...jsonLd].map((o) => JSON.stringify(o).replace(/</g, '\\u0
 ---
 
 <!doctype html>
-<html lang="uk">
+<html lang={HTML_LANG[lang]}>
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>{title}</title>
     <meta name="description" content={description} />
     <link rel="canonical" href={canonical} />
+    {
+      hreflang.map(([l, p]) => (
+        <link rel="alternate" hreflang={HTML_LANG[l]} href={new URL(p, site).href} />
+      ))
+    }
+    {xDefault && <link rel="alternate" hreflang="x-default" href={new URL(xDefault, site).href} />}
     <meta
       name="robots"
       content={noindex ? 'noindex, nofollow' : 'index, follow, max-snippet:-1, max-image-preview:large'}
@@ -68,7 +84,12 @@ const ld = [...base, ...jsonLd].map((o) => JSON.stringify(o).replace(/</g, '\\u0
     <link rel="sitemap" href="/sitemap-index.xml" />
 
     <meta property="og:type" content={ogType} />
-    <meta property="og:locale" content="uk_UA" />
+    <meta property="og:locale" content={OG_LOCALE[lang]} />
+    {
+      hreflang
+        .filter(([l]) => l !== lang)
+        .map(([l]) => <meta property="og:locale:alternate" content={OG_LOCALE[l]} />)
+    }
     <meta property="og:site_name" content={SITE_NAME} />
     <meta property="og:title" content={title} />
     <meta property="og:description" content={description} />
@@ -93,13 +114,14 @@ const ld = [...base, ...jsonLd].map((o) => JSON.stringify(o).replace(/</g, '\\u0
 
     <meta name="theme-color" content="#3f5d3a" />
     {ld.map((s) => <script type="application/ld+json" set:html={s} />)}
+    <Analytics />
   </head>
   <body>
     <header class="site-header">
       <div class="wrap bar">
         <a class="brand" href="/">Арсенал 7</a>
         <nav aria-label="Основне меню">
-          <a href="/ua/raporty/">Рапорти</a>
+          <a href="/raporty/">Рапорти</a>
         </nav>
       </div>
     </header>

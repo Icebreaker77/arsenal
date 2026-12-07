@@ -1,9 +1,9 @@
 ---
 import { getCollection, render } from 'astro:content';
-import Base from '../../../layouts/Base.astro';
-import ReportGenerator from '../../../components/ReportGenerator.astro';
-import { baseFields, expandTemplate } from '../../../lib/fields';
-import { OG_IMAGE, isListed } from '../../../lib/site';
+import Base from '../../layouts/Base.astro';
+import ReportGenerator from '../../components/ReportGenerator.astro';
+import { baseFields, expandTemplate } from '../../lib/fields';
+import { OG_IMAGE, isListed } from '../../lib/site';
 
 export async function getStaticPaths() {
   const all = await getCollection('raporty');
@@ -16,7 +16,7 @@ const { Content } = await render(entry);
 const d = entry.data;
 
 const SITE = Astro.site!.href.replace(/\/$/, '');
-const path = `/ua/raporty/${entry.id}/`;
+const path = `/raporty/${entry.id}/`;
 const url = SITE + path;
 
 const byOrder = (a: (typeof all)[number], b: (typeof all)[number]) => a.data.order - b.data.order;
@@ -45,8 +45,8 @@ const dateHuman = d.updated.toLocaleDateString('uk-UA', { day: '2-digit', month:
 
 const crumbs = [
   { name: 'Головна', href: '/' },
-  { name: 'Рапорти', href: '/ua/raporty/' },
-  ...(parent ? [{ name: parent.data.short ?? parent.data.title, href: `/ua/raporty/${parent.id}/` }] : []),
+  { name: 'Рапорти', href: '/raporty/' },
+  ...(parent ? [{ name: parent.data.short ?? parent.data.title, href: `/raporty/${parent.id}/` }] : []),
   { name: d.short ?? d.title, href: path },
 ];
 
@@ -194,7 +194,7 @@ if (d.faq.length) {
           <h2>Схожі рапорти</h2>
           <ul class="card-list">
             {related.map((e) => (
-              <li><a href={`/ua/raporty/${e.id}/`}>{e.data.short ?? e.data.title}</a></li>
+              <li><a href={`/raporty/${e.id}/`}>{e.data.short ?? e.data.title}</a></li>
             ))}
           </ul>
         </section>
@@ -207,7 +207,7 @@ if (d.faq.length) {
           <h2>Інші зразки рапортів</h2>
           <ul class="card-list">
             {otherPillars.map((e) => (
-              <li><a href={`/ua/raporty/${e.id}/`}>{e.data.title}</a></li>
+              <li><a href={`/raporty/${e.id}/`}>{e.data.title}</a></li>
             ))}
           </ul>
         </section>

@@ -1,9 +1,9 @@
 ---
 import { getCollection } from 'astro:content';
-import Base from '../../../layouts/Base.astro';
-import ReportGenerator from '../../../components/ReportGenerator.astro';
-import { baseFields, expandTemplate } from '../../../lib/fields';
-import { isListed } from '../../../lib/site';
+import Base from '../../layouts/Base.astro';
+import ReportGenerator from '../../components/ReportGenerator.astro';
+import { baseFields, expandTemplate } from '../../lib/fields';
+import { isListed } from '../../lib/site';
 
 const all = await getCollection('raporty');
 const visible = all.filter((e) => isListed(e.data.reviewed) || import.meta.env.DEV);
@@ -12,7 +12,7 @@ const pillars = visible.filter((e) => !e.id.includes('/')).sort(byOrder);
 const kids = (id: string) => visible.filter((e) => e.id.startsWith(id + '/')).sort(byOrder);
 
 const SITE = Astro.site!.href.replace(/\/$/, '');
-const path = '/ua/raporty/';
+const path = '/raporty/';
 const url = SITE + path;
 // Кластер: «рапорт зразок», «зразки рапортів», «рапорт зразок написання (зсу)»,
 // «зразок рапорту військовослужбовця», «приклад рапорту зсу», «рапорт зразок українська ділова мова».
@@ -79,7 +79,7 @@ const jsonLd = [
         '@type': 'ListItem',
         position: i + 1,
         name: p.data.title,
-        url: `${SITE}/ua/raporty/${p.id}/`,
+        url: `${SITE}/raporty/${p.id}/`,
       })),
     },
   },
@@ -119,11 +119,11 @@ const jsonLd = [
   {
     pillars.map((p) => (
       <section>
-        <h2><a href={`/ua/raporty/${p.id}/`}>{p.data.title}</a></h2>
+        <h2><a href={`/raporty/${p.id}/`}>{p.data.title}</a></h2>
         <ul class="card-list">
-          <li><a href={`/ua/raporty/${p.id}/`}>{p.data.short ?? p.data.title}</a></li>
+          <li><a href={`/raporty/${p.id}/`}>{p.data.short ?? p.data.title}</a></li>
           {kids(p.id).map((k) => (
-            <li><a href={`/ua/raporty/${k.id}/`}>{k.data.short ?? k.data.title}</a></li>
+            <li><a href={`/raporty/${k.id}/`}>{k.data.short ?? k.data.title}</a></li>
           ))}
         </ul>
       </section>

@@ -3,20 +3,44 @@ import { getCollection } from 'astro:content';
 import Base from '../layouts/Base.astro';
 import { isListed } from '../lib/site';
 
-const pillars = (await getCollection('raporty'))
+// Главная — общий хаб сайта: ранжируется по бренду и общим запросам.
+// Не таргетируем здесь запросы разделов (например «зразки рапортів») — они принадлежат хабам разделов,
+// иначе главная начнёт с ними конкурировать. Новый раздел = новый элемент в `sections`.
+const raporty = (await getCollection('raporty'))
   .filter((e) => !e.id.includes('/') && (isListed(e.data.reviewed) || import.meta.env.DEV))
   .sort((a, b) => a.data.order - b.data.order);
+
+const sections = [
+  {
+    title: 'Рапорти',
+    href: '/raporty/',
+    all: 'Усі зразки рапортів →',
+    text: 'Зразки рапортів із онлайн-генератором: заповніть дані, скопіюйте, роздрукуйте або завантажте.',
+    links: raporty.slice(0, 6).map((p) => ({ name: p.data.short ?? p.data.title, href: `/raporty/${p.id}/` })),
+  },
+];
 ---
 
 <Base
-  title="Арсенал 7 — зразки рапортів для військовослужбовців ЗСУ"
-  description="Зразки рапортів для військовослужбовців ЗСУ з онлайн-генератором: на звільнення, відпустку, лікування, ВЛК, переведення, матеріальну допомогу."
+  title="Арсенал 7 — корисні матеріали для військовослужбовців ЗСУ"
+  description="Арсенал 7 — практичні матеріали для військовослужбовців ЗСУ: зразки документів, інструкції та довідкова інформація."
   path="/"
 >
   <h1>Арсенал 7</h1>
-  <p class="lead">Корисні матеріали для військовослужбовців України.</p>
-  <h2><a href="/ua/raporty/">Зразки рапортів ЗСУ</a></h2>
-  <ul class="card-list">
-    {pillars.map((p) => <li><a href={`/ua/raporty/${p.id}/`}>{p.data.short ?? p.data.title}</a></li>)}
-  </ul>
+  <p class="lead">Практичні матеріали для військовослужбовців ЗСУ.</p>
+
+  {
+    sections.map((s) => (
+      <section>
+        <h2><a href={s.href}>{s.title}</a></h2>
+        <p>{s.text}</p>
+        <ul class="card-list">
+          {s.links.map((l) => (
+            <li><a href={l.href}>{l.name}</a></li>
+          ))}
+          <li><a href={s.href}>{s.all}</a></li>
+        </ul>
+      </section>
+    ))
+  }
 </Base>
