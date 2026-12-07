@@ -1,0 +1,179 @@
+---
+import type { Field } from '../lib/fields';
+
+interface Props {
+  template: string;
+  fields: Field[];
+  slug: string;
+}
+const { template, fields, slug } = Astro.props;
+
+const BLANK = '__________';
+const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+
+// Рендерим шаблон на этапе сборки: текст рапорта есть в HTML (для SEO и без JS),
+// а скрипт потом только подставляет значения в [data-fill].
+type Align = 'left' | 'right' | 'center';
+let align: Align = 'left';
+const rows: { align: Align; html: string }[] = [];
+for (const raw of template.replace(/\n+$/, '').split('\n')) {
+  const mark = raw.trim().match(/^@(left|right|center)$/);
+  if (mark) {
+    align = mark[1] as Align;
+    continue;
+  }
+  const html = esc(raw).replace(
+    /\{\{(\w+)\}\}/g,
+    (_, key) => `<span class="ph" data-fill="${key}">${BLANK}</span>`,
+  );
+  rows.push({ align, html });
+}
+---
+
+<section class="gen" id="generator" aria-labelledby="gen-title" data-slug={slug}>
+  <h2 id="gen-title">Зразок рапорту: заповніть дані — текст сформується автоматично</h2>
+  <p class="meta">Дані обробляються лише у вашому браузері й нікуди не надсилаються.</p>
+
+  <div class="gen-grid">
+    <form class="gen-form" autocomplete="off" onsubmit="return false">
+      {
+        fields.map((f) => (
+          <label class="fld">
+            <span>{f.label}</span>
+            {f.type === 'textarea' ? (
+              <textarea data-key={f.key} placeholder={f.placeholder} rows="3" />
+            ) : (
+              <input type="text" data-key={f.key} placeholder={f.placeholder} />
+            )}
+            {f.hint && <small>{f.hint}</small>}
+          </label>
+        ))
+      }
+    </form>
+
+    <div class="gen-out">
+      <div class="paper" id="paper" aria-live="polite">
+        {rows.map((r) => <div class={`row ${r.align}`} set:html={r.html || '<br>'} />)}
+      </div>
+      <div class="gen-actions">
+        <button type="button" id="btn-copy">Копіювати текст</button>
+        <button type="button" id="btn-print">Друк / PDF</button>
+        <button type="button" id="btn-doc">Завантажити .doc</button>
+      </div>
+      <p id="gen-status" class="meta" role="status"></p>
+    </div>
+  </div>
+</section>
+
+<style>
+  .gen-grid { display: grid; gap: 20px; }
+  @media (min-width: 900px) {
+    .gen-grid { grid-template-columns: 340px 1fr; align-items: start; }
+    .gen-out { position: sticky; top: 12px; }
+  }
+  .gen-form { display: grid; gap: 12px; }
+  .fld { display: grid; gap: 4px; font-size: .92rem; font-weight: 600; }
+  .fld input, .fld textarea {
+    font: inherit; font-size: 16px; font-weight: 400; padding: 9px 10px; width: 100%;
+    border: 1px solid var(--line); border-radius: 8px; background: var(--surface); color: var(--text);
+  }
+  .fld small { font-weight: 400; color: var(--muted); }
+  .gen-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+  .gen-actions button {
+    font: inherit; font-weight: 600; padding: 10px 14px; border-radius: 8px; cursor: pointer;
+    border: 1px solid var(--accent); background: var(--accent); color: var(--accent-ink);
+  }
+  .gen-actions button:nth-child(n + 2) { background: transparent; color: var(--accent); }
+</style>
+
+<script>
+  const root = document.getElementById('generator');
+  const paper = document.getElementById('paper');
+  if (root && paper) {
+    const BLANK = '__________';
+    const status = document.getElementById('gen-status');
+    const inputs = Array.from(
+      root.querySelectorAll<HTMLInputElement | HTMLTextAreaElement>('[data-key]'),
+    );
+
+    const today = () => {
+      const d = new Date();
+      const p = (n: number) => String(n).padStart(2, '0');
+      return `${p(d.getDate())}.${p(d.getMonth() + 1)}.${d.getFullYear()}`;
+    };
+    const dateInput = inputs.find((i) => i.dataset.key === 'date');
+    if (dateInput && !dateInput.value) dateInput.value = today();
+
+    const render = () => {
+      for (const inp of inputs) {
+        const val = inp.value.trim();
+        paper.querySelectorAll<HTMLElement>(`[data-fill="${inp.dataset.key}"]`).forEach((el) => {
+          el.textContent = val || BLANK;
+          el.classList.toggle('ph', !val);
+        });
+      }
+    };
+    inputs.forEach((i) => i.addEventListener('input', render));
+    render();
+
+    const say = (msg: string) => {
+      if (status) status.textContent = msg;
+    };
+    const plain = () => (paper.innerText || '').replace(/ /g, ' ').trim();
+    const slug = (root.dataset.slug || 'raport').replace(/\//g, '-');
+
+    document.getElementById('btn-copy')?.addEventListener('click', async () => {
+      try {
+        await navigator.clipboard.writeText(plain());
+        say('Текст скопійовано.');
+      } catch {
+        const ta = document.createElement('textarea');
+        ta.value = plain();
+        document.body.appendChild(ta);
+        ta.select();
+        document.execCommand('copy');
+        ta.remove();
+        say('Текст скопійовано.');
+      }
+    });
+
+    document.getElementById('btn-print')?.addEventListener('click', () => {
+      let box = document.getElementById('print-root');
+      if (!box) {
+        box = document.createElement('div');
+        box.id = 'print-root';
+        box.hidden = true;
+        document.body.appendChild(box);
+      }
+      box.innerHTML = paper.outerHTML.replace(' id="paper"', '');
+      box.hidden = false;
+      document.body.classList.add('printing');
+      window.print();
+    });
+    window.addEventListener('afterprint', () => {
+      document.body.classList.remove('printing');
+      const box = document.getElementById('print-root');
+      if (box) box.hidden = true;
+    });
+
+    document.getElementById('btn-doc')?.addEventListener('click', () => {
+      const html =
+        '<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:w="urn:schemas-microsoft-com:office:word">' +
+        '<head><meta charset="utf-8"><style>' +
+        'body{font-family:"Times New Roman",serif;font-size:14pt;line-height:1.3}' +
+        '.row{white-space:pre-wrap;margin:0}.right{margin-left:50%}.center{text-align:center;font-weight:bold}' +
+        '</style></head><body>' +
+        paper.innerHTML +
+        '</body></html>';
+      const blob = new Blob(['﻿', html], { type: 'application/msword' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = `raport-${slug}.doc`;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+      say('Файл завантажено.');
+    });
+  }
+</script>

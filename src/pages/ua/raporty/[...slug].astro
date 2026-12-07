@@ -1,0 +1,230 @@
+---
+import { getCollection, render } from 'astro:content';
+import Base from '../../../layouts/Base.astro';
+import ReportGenerator from '../../../components/ReportGenerator.astro';
+import { baseFields, expandTemplate } from '../../../lib/fields';
+import { OG_IMAGE, isListed } from '../../../lib/site';
+
+export async function getStaticPaths() {
+  const all = await getCollection('raporty');
+  return all.map((entry) => ({ params: { slug: entry.id }, props: { entry } }));
+}
+
+const { entry } = Astro.props;
+const all = await getCollection('raporty');
+const { Content } = await render(entry);
+const d = entry.data;
+
+const SITE = Astro.site!.href.replace(/\/$/, '');
+const path = `/ua/raporty/${entry.id}/`;
+const url = SITE + path;
+
+const byOrder = (a: (typeof all)[number], b: (typeof all)[number]) => a.data.order - b.data.order;
+// В проде ссылаемся только на проверенные страницы (непроверенные — noindex); вне прода и в dev видно всё.
+const visible = (e: (typeof all)[number]) => isListed(e.data.reviewed) || import.meta.env.DEV;
+
+const parentId = entry.id.includes('/') ? entry.id.split('/')[0] : null;
+const parent = parentId ? all.find((e) => e.id === parentId) : undefined;
+const children = all
+  .filter((e) => e.id.startsWith(entry.id + '/') && visible(e))
+  .sort(byOrder);
+const siblings = parentId
+  ? all.filter((e) => e.id.startsWith(parentId + '/') && e.id !== entry.id && visible(e)).sort(byOrder)
+  : [];
+const related = [...(parent && visible(parent) ? [parent] : []), ...children, ...siblings];
+// Остальные pillar-страницы — блок «Інші рапорти».
+const topId = parentId ?? entry.id;
+const otherPillars = all
+  .filter((e) => !e.id.includes('/') && e.id !== topId && visible(e))
+  .sort(byOrder);
+
+const fields = [...baseFields, ...d.extraFields];
+const title = d.seoTitle ?? d.title;
+const dateIso = d.updated.toISOString().slice(0, 10);
+const dateHuman = d.updated.toLocaleDateString('uk-UA', { day: '2-digit', month: '2-digit', year: 'numeric' });
+
+const crumbs = [
+  { name: 'Головна', href: '/' },
+  { name: 'Рапорти', href: '/ua/raporty/' },
+  ...(parent ? [{ name: parent.data.short ?? parent.data.title, href: `/ua/raporty/${parent.id}/` }] : []),
+  { name: d.short ?? d.title, href: path },
+];
+
+const org = { '@id': SITE + '/#organization' };
+const jsonLd: Record<string, unknown>[] = [
+  {
+    '@context': 'https://schema.org',
+    '@type': 'WebPage',
+    '@id': url,
+    url,
+    name: title,
+    description: d.description,
+    inLanguage: 'uk',
+    isPartOf: { '@id': SITE + '/#website' },
+    breadcrumb: { '@id': url + '#breadcrumbs' },
+    primaryImageOfPage: SITE + OG_IMAGE.src,
+    dateModified: dateIso,
+  },
+  {
+    '@context': 'https://schema.org',
+    '@type': 'Article',
+    '@id': url + '#article',
+    headline: d.title,
+    description: d.description,
+    inLanguage: 'uk',
+    image: SITE + OG_IMAGE.src,
+    datePublished: (d.published ?? d.updated).toISOString().slice(0, 10),
+    dateModified: dateIso,
+    mainEntityOfPage: { '@id': url },
+    author: org,
+    publisher: org,
+    articleSection: 'Рапорти',
+    ...(d.keywords.length ? { keywords: d.keywords.join(', ') } : {}),
+  },
+  {
+    '@context': 'https://schema.org',
+    '@type': 'BreadcrumbList',
+    '@id': url + '#breadcrumbs',
+    itemListElement: crumbs.map((c, i) => ({
+      '@type': 'ListItem',
+      position: i + 1,
+      name: c.name,
+      item: SITE + c.href,
+    })),
+  },
+];
+if (d.faq.length) {
+  jsonLd.push({
+    '@context': 'https://schema.org',
+    '@type': 'FAQPage',
+    mainEntity: d.faq.map((f) => ({
+      '@type': 'Question',
+      name: f.q,
+      acceptedAnswer: { '@type': 'Answer', text: f.a },
+    })),
+  });
+}
+---
+
+<Base
+  title={title}
+  description={d.description}
+  path={path}
+  reviewed={d.reviewed}
+  ogType="article"
+  modified={d.updated}
+  jsonLd={jsonLd}
+>
+  <nav class="crumbs" aria-label="Навігація">
+    {
+      crumbs.map((c, i) => (
+        <>
+          {i > 0 && <span aria-hidden="true">›</span>}
+          {i < crumbs.length - 1 ? <a href={c.href}>{c.name}</a> : <span>{c.name}</span>}
+        </>
+      ))
+    }
+  </nav>
+
+  <article>
+    <h1>{d.title}</h1>
+    <p class="lead">{d.description}</p>
+    <p class="meta">Оновлено: <time datetime={dateIso}>{dateHuman}</time></p>
+
+    {
+      !d.reviewed && import.meta.env.DEV && (
+        <div class="draft">
+          <strong>Чернетка.</strong> Сторінка не пройшла юридичну вичитку: у проді на ній стоїть noindex, і її немає в sitemap.
+          Після перевірки змініть <code>reviewed</code> на <code>true</code> у frontmatter.
+        </div>
+      )
+    }
+
+    <ReportGenerator template={expandTemplate(d.template)} fields={fields} slug={entry.id} />
+
+    <div class="prose">
+      <Content />
+
+      {
+        d.documents.length > 0 && (
+          <>
+            <h2>Які документи додати до рапорту</h2>
+            <ul>{d.documents.map((x) => <li>{x}</li>)}</ul>
+          </>
+        )
+      }
+
+      {
+        d.submit && (
+          <>
+            <h2>Кому і як подається</h2>
+            {d.submit.to && <p>{d.submit.to}</p>}
+            {d.submit.notes.length > 0 && <ul>{d.submit.notes.map((x) => <li>{x}</li>)}</ul>}
+          </>
+        )
+      }
+
+      {
+        d.mistakes.length > 0 && (
+          <>
+            <h2>Типові помилки</h2>
+            <ul>{d.mistakes.map((x) => <li>{x}</li>)}</ul>
+          </>
+        )
+      }
+    </div>
+
+    {
+      d.faq.length > 0 && (
+        <section>
+          <h2>Часті запитання</h2>
+          {d.faq.map((f) => (
+            <details class="faq">
+              <summary>{f.q}</summary>
+              <p>{f.a}</p>
+            </details>
+          ))}
+        </section>
+      )
+    }
+
+    {
+      related.length > 0 && (
+        <section>
+          <h2>Схожі рапорти</h2>
+          <ul class="card-list">
+            {related.map((e) => (
+              <li><a href={`/ua/raporty/${e.id}/`}>{e.data.short ?? e.data.title}</a></li>
+            ))}
+          </ul>
+        </section>
+      )
+    }
+
+    {
+      otherPillars.length > 0 && (
+        <section>
+          <h2>Інші зразки рапортів</h2>
+          <ul class="card-list">
+            {otherPillars.map((e) => (
+              <li><a href={`/ua/raporty/${e.id}/`}>{e.data.title}</a></li>
+            ))}
+          </ul>
+        </section>
+      )
+    }
+
+    {
+      d.sources.length > 0 && (
+        <section>
+          <h2>Нормативна база</h2>
+          <ul>
+            {d.sources.map((s) => (
+              <li><a href={s.url} rel="noopener nofollow">{s.title}</a></li>
+            ))}
+          </ul>
+        </section>
+      )
+    }
+  </article>
+</Base>

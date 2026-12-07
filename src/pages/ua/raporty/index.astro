@@ -1,0 +1,173 @@
+---
+import { getCollection } from 'astro:content';
+import Base from '../../../layouts/Base.astro';
+import ReportGenerator from '../../../components/ReportGenerator.astro';
+import { baseFields, expandTemplate } from '../../../lib/fields';
+import { isListed } from '../../../lib/site';
+
+const all = await getCollection('raporty');
+const visible = all.filter((e) => isListed(e.data.reviewed) || import.meta.env.DEV);
+const byOrder = (a: (typeof all)[number], b: (typeof all)[number]) => a.data.order - b.data.order;
+const pillars = visible.filter((e) => !e.id.includes('/')).sort(byOrder);
+const kids = (id: string) => visible.filter((e) => e.id.startsWith(id + '/')).sort(byOrder);
+
+const SITE = Astro.site!.href.replace(/\/$/, '');
+const path = '/ua/raporty/';
+const url = SITE + path;
+// Кластер: «рапорт зразок», «зразки рапортів», «рапорт зразок написання (зсу)»,
+// «зразок рапорту військовослужбовця», «приклад рапорту зсу», «рапорт зразок українська ділова мова».
+const title = 'Рапорт: зразок написання — зразки рапортів ЗСУ онлайн';
+const description =
+  'Зразки рапортів військовослужбовця ЗСУ: як правильно написати рапорт за правилами української ділової мови. Рапорт на звільнення, відпустку, лікування, ВЛК, переведення — заповніть онлайн.';
+
+const faq = [
+  {
+    q: 'Що таке рапорт?',
+    a: 'Рапорт — це службовий документ, яким військовослужбовець письмово звертається до командира з проханням, пропозицією або доповіддю. Рапорт подається по команді — через безпосереднього командира.',
+  },
+  {
+    q: 'Як правильно написати рапорт?',
+    a: 'У правому верхньому куті вкажіть, кому адресовано рапорт (посада, звання, прізвище командира — у давальному відмінку) і від кого (ваша посада, звання, ПІБ — у родовому відмінку). Далі посередині — слово «РАПОРТ», потім текст прохання зі словами «Прошу Вас…», підстава, перелік додатків, дата і підпис.',
+  },
+  {
+    q: 'Рапорт пишеться від руки чи друкується?',
+    a: 'Допускаються обидва варіанти, якщо в документі є всі реквізити та особистий підпис. Деякі частини мають власні вимоги до оформлення — уточніть у штабі.',
+  },
+  {
+    q: 'Як правильно: «рапорт» чи «рапорта», «зразок рапорту» чи «зразок рапорта»?',
+    a: 'За нормами української мови іменник «рапорт» у родовому відмінку має закінчення -у: «зразок рапорту», «текст рапорту». Форма «рапорта» — помилкова.',
+  },
+];
+
+const exampleTemplate = expandTemplate(`@header
+
+Прошу Вас {{request}}.
+
+Додатки: {{attachments}}.
+
+@footer`);
+const exampleFields = [
+  ...baseFields,
+  {
+    key: 'request',
+    label: 'Суть прохання',
+    type: 'textarea' as const,
+    placeholder: 'надати мені … у зв’язку з …',
+  },
+  {
+    key: 'attachments',
+    label: 'Додатки (перелік документів)',
+    type: 'textarea' as const,
+    placeholder: '1. Копія … на __ арк.',
+  },
+];
+
+const jsonLd = [
+  {
+    '@context': 'https://schema.org',
+    '@type': 'CollectionPage',
+    '@id': url,
+    url,
+    name: title,
+    description,
+    inLanguage: 'uk',
+    isPartOf: { '@id': SITE + '/#website' },
+    breadcrumb: { '@id': url + '#breadcrumbs' },
+    mainEntity: {
+      '@type': 'ItemList',
+      itemListElement: pillars.map((p, i) => ({
+        '@type': 'ListItem',
+        position: i + 1,
+        name: p.data.title,
+        url: `${SITE}/ua/raporty/${p.id}/`,
+      })),
+    },
+  },
+  {
+    '@context': 'https://schema.org',
+    '@type': 'BreadcrumbList',
+    '@id': url + '#breadcrumbs',
+    itemListElement: [
+      { '@type': 'ListItem', position: 1, name: 'Головна', item: SITE + '/' },
+      { '@type': 'ListItem', position: 2, name: 'Рапорти', item: url },
+    ],
+  },
+  {
+    '@context': 'https://schema.org',
+    '@type': 'FAQPage',
+    mainEntity: faq.map((f) => ({
+      '@type': 'Question',
+      name: f.q,
+      acceptedAnswer: { '@type': 'Answer', text: f.a },
+    })),
+  },
+];
+---
+
+<Base title={title} description={description} path={path} reviewed={visible.length > 0} jsonLd={jsonLd}>
+  <nav class="crumbs" aria-label="Навігація">
+    <a href="/">Головна</a><span aria-hidden="true">›</span><span>Рапорти</span>
+  </nav>
+
+  <h1>Зразки рапортів ЗСУ: як написати рапорт</h1>
+  <p class="lead">
+    Оберіть потрібний рапорт, заповніть кілька полів — і отримаєте готовий текст, який можна
+    скопіювати, роздрукувати або завантажити. Для кожного зразка вказано, які документи додати і
+    кому подавати.
+  </p>
+
+  {
+    pillars.map((p) => (
+      <section>
+        <h2><a href={`/ua/raporty/${p.id}/`}>{p.data.title}</a></h2>
+        <ul class="card-list">
+          <li><a href={`/ua/raporty/${p.id}/`}>{p.data.short ?? p.data.title}</a></li>
+          {kids(p.id).map((k) => (
+            <li><a href={`/ua/raporty/${k.id}/`}>{k.data.short ?? k.data.title}</a></li>
+          ))}
+        </ul>
+      </section>
+    ))
+  }
+
+  <div class="prose">
+    <h2>Як написати рапорт: зразок написання</h2>
+    <p>
+      Рапорт — службовий документ, яким військовослужбовець звертається до командира. Єдиного
+      обов’язкового бланка для більшості рапортів немає, але за правилами української ділової мови
+      документ має містити такі реквізити:
+    </p>
+    <ol>
+      <li>
+        <strong>Адресат</strong> (праворуч угорі): посада, звання, прізвище та ініціали командира —
+        у давальному відмінку: «Командиру військової частини А0000 полковнику Іваненку І.І.».
+      </li>
+      <li>
+        <strong>Адресант</strong>: ваша посада, звання, прізвище, ім’я та по батькові — у родовому
+        відмінку: «стрільця 1 відділення … солдата Петренка Петра Петровича».
+      </li>
+      <li><strong>Назва документа</strong> посередині: «РАПОРТ».</li>
+      <li>
+        <strong>Текст</strong>: прохання починається словами «Прошу Вас…», далі — суть і
+        підстава (обставини, норма закону).
+      </li>
+      <li><strong>Додатки</strong>: перелік документів із кількістю аркушів.</li>
+      <li><strong>Дата і особистий підпис</strong>.</li>
+    </ol>
+    <p>Нижче — універсальний приклад рапорту військовослужбовця. Заповніть поля й скопіюйте текст.</p>
+  </div>
+
+  <ReportGenerator template={exampleTemplate} fields={exampleFields} slug="universal" />
+
+  <section>
+    <h2>Часті запитання</h2>
+    {
+      faq.map((f) => (
+        <details class="faq">
+          <summary>{f.q}</summary>
+          <p>{f.a}</p>
+        </details>
+      ))
+    }
+  </section>
+</Base>
