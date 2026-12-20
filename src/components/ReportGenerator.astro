@@ -52,7 +52,7 @@ for (const raw of template.replace(/\n+$/, '').split('\n')) {
     </form>
 
     <div class="gen-out">
-      <div class="paper" id="paper" aria-live="polite">
+      <div class="paper" id="paper" aria-live="polite" data-nosnippet>
         {rows.map((r) => <div class={`row ${r.align}`} set:html={r.html || '<br>'} />)}
       </div>
       <div class="gen-actions">
