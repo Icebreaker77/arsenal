@@ -71,6 +71,7 @@ const ld = [...base, ...jsonLd].map((o) => JSON.stringify(o).replace(/</g, '\\u0
     <title>{title}</title>
     <meta name="description" content={description} />
     <link rel="canonical" href={canonical} />
+    <link rel="ard ai-catalog" href="/.well-known/ard.json" type="application/ai-catalog+json" />
     {
       hreflang.map(([l, p]) => (
         <link rel="alternate" hreflang={HTML_LANG[l]} href={new URL(p, site).href} />
