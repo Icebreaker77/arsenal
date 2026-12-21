@@ -73,7 +73,7 @@ const jsonLd: Record<string, unknown>[] = [
     description: d.description,
     inLanguage: 'uk',
     image: SITE + OG_IMAGE.src,
-    datePublished: (d.published ?? d.updated).toISOString().slice(0, 10),
+    ...(d.published ? { datePublished: d.published.toISOString().slice(0, 10) } : {}),
     dateModified: dateIso,
     mainEntityOfPage: { '@id': url },
     author: org,
@@ -93,17 +93,6 @@ const jsonLd: Record<string, unknown>[] = [
     })),
   },
 ];
-if (d.faq.length) {
-  jsonLd.push({
-    '@context': 'https://schema.org',
-    '@type': 'FAQPage',
-    mainEntity: d.faq.map((f) => ({
-      '@type': 'Question',
-      name: f.q,
-      acceptedAnswer: { '@type': 'Answer', text: f.a },
-    })),
-  });
-}
 ---
 
 <Base

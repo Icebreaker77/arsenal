@@ -1,0 +1,30 @@
+---
+import Base from '../layouts/Base.astro';
+---
+
+<Base
+  title="Сторінку не знайдено — Арсенал 7"
+  description="Такої сторінки немає або її адресу змінено. Перейдіть на головну або до зразків рапортів."
+  path="/404/"
+  reviewed={false}
+>
+  <section class="not-found" aria-labelledby="not-found-title">
+    <p class="code">404</p>
+    <h1 id="not-found-title">Сторінку не знайдено</h1>
+    <p class="lead">Можливо, адресу змінено або сторінка більше не існує.</p>
+    <div class="actions">
+      <a class="primary" href="/">На головну</a>
+      <a class="secondary" href="/raporty/">Переглянути зразки рапортів</a>
+    </div>
+  </section>
+</Base>
+
+<style>
+  .not-found { max-width: 650px; margin: 8vh auto; text-align: center; }
+  .code { margin: 0; color: var(--accent); font-size: clamp(4rem, 18vw, 8rem); font-weight: 800; line-height: 1; letter-spacing: -.06em; }
+  .not-found h1 { margin-top: .25em; }
+  .actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; margin-top: 24px; }
+  .actions a { display: inline-block; padding: 10px 16px; border: 1px solid var(--accent); border-radius: 8px; font-weight: 650; text-decoration: none; }
+  .actions .primary { background: var(--accent); color: var(--accent-ink); }
+  .actions .secondary { color: var(--accent); }
+</style>

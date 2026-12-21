@@ -1,0 +1,22 @@
+# Арсенал 7
+
+> Практичні матеріали та зразки документів для військовослужбовців ЗСУ. Зразки рапортів можна заповнити онлайн, скопіювати або завантажити.
+
+## Основні сторінки
+
+- [Головна](https://arsenal-7.com/): матеріали для військовослужбовців ЗСУ.
+- [Усі зразки рапортів](https://arsenal-7.com/raporty/): каталог рапортів.
+
+## Зразки рапортів
+
+- [Рапорт на виїзд за межі гарнізону](https://arsenal-7.com/raporty/vyizd-za-mezhi-harnizonu/)
+- [Рапорт на ВЛК](https://arsenal-7.com/raporty/vlk/)
+- [Рапорт на лікування](https://arsenal-7.com/raporty/likuvannya/)
+- [Рапорт на відпустку](https://arsenal-7.com/raporty/vidpustka/)
+- [Рапорт на відпустку за сімейними обставинами](https://arsenal-7.com/raporty/vidpustka/simeini-obstavyny/)
+- [Рапорт на звільнення](https://arsenal-7.com/raporty/zvilnennya/)
+- [Рапорт на звільнення за сімейними обставинами](https://arsenal-7.com/raporty/zvilnennya/simeini-obstavyny/)
+- [Рапорт на звільнення за станом здоров’я](https://arsenal-7.com/raporty/zvilnennya/stan-zdorovya/)
+- [Рапорт на переведення](https://arsenal-7.com/raporty/perevedennya/)
+- [Рапорт на матеріальну допомогу](https://arsenal-7.com/raporty/materialna-dopomoha/)
+- [Рапорт на оздоровчі](https://arsenal-7.com/raporty/ozdorovchi/)
