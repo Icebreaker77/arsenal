@@ -18,7 +18,6 @@ const raporty = defineCollection({
     // Вторичные запросы кластера — уходят в schema.org keywords (на ранжирование почти не влияют,
     // служат памяткой, под какую семантику писалась страница).
     keywords: z.array(z.string()).default([]),
-
     // По умолчанию страница считается проверенной. false → в проде noindex, нет в sitemap
     // и перелинковке, в dev — плашка «Чернетка».
     reviewed: z.boolean().default(true),
