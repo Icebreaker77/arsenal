@@ -66,6 +66,9 @@ for (const raw of template.replace(/\n+$/, '').split('\n')) {
 </section>
 
 <style>
+  @media (max-width: 640px) {
+    .gen:not(.is-open) { display: none; }
+  }
   .gen-grid { display: grid; gap: 20px; }
   @media (min-width: 900px) {
     .gen-grid { grid-template-columns: 340px 1fr; align-items: start; }
@@ -90,6 +93,22 @@ for (const raw of template.replace(/\n+$/, '').split('\n')) {
   const root = document.getElementById('generator');
   const paper = document.getElementById('paper');
   if (root && paper) {
+    document.querySelectorAll<HTMLButtonElement>('[data-generator-action]').forEach((button) => {
+      button.addEventListener('click', () => {
+        const action = button.dataset.generatorAction;
+        if (action === 'open') {
+          root.classList.add('is-open');
+          button.setAttribute('aria-expanded', 'true');
+          root.scrollIntoView({ behavior: 'smooth', block: 'start' });
+          root.querySelector<HTMLInputElement | HTMLTextAreaElement>('[data-key]')?.focus({ preventScroll: true });
+        } else if (action === 'doc') {
+          document.getElementById('btn-doc')?.click();
+        } else if (action === 'pdf') {
+          document.getElementById('btn-print')?.click();
+        }
+      });
+    });
+
     const BLANK = '__________';
     const status = document.getElementById('gen-status');
     const inputs = Array.from(

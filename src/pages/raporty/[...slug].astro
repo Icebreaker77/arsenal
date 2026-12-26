@@ -3,7 +3,7 @@ import { getCollection, render } from 'astro:content';
 import Base from '../../layouts/Base.astro';
 import ReportGenerator from '../../components/ReportGenerator.astro';
 import { baseFields, expandTemplate } from '../../lib/fields';
-import { OG_IMAGE, isListed } from '../../lib/site';
+import { REPORTS_OG_IMAGE, isListed } from '../../lib/site';
 
 export async function getStaticPaths() {
   const all = await getCollection('raporty');
@@ -62,7 +62,7 @@ const jsonLd: Record<string, unknown>[] = [
     inLanguage: 'uk',
     isPartOf: { '@id': SITE + '/#website' },
     breadcrumb: { '@id': url + '#breadcrumbs' },
-    primaryImageOfPage: SITE + OG_IMAGE.src,
+    primaryImageOfPage: SITE + REPORTS_OG_IMAGE.src,
     dateModified: dateIso,
   },
   {
@@ -72,7 +72,7 @@ const jsonLd: Record<string, unknown>[] = [
     headline: d.title,
     description: d.description,
     inLanguage: 'uk',
-    image: SITE + OG_IMAGE.src,
+    image: SITE + REPORTS_OG_IMAGE.src,
     ...(d.published ? { datePublished: d.published.toISOString().slice(0, 10) } : {}),
     dateModified: dateIso,
     mainEntityOfPage: { '@id': url },
@@ -99,6 +99,7 @@ const jsonLd: Record<string, unknown>[] = [
   title={title}
   description={d.description}
   path={path}
+  image={REPORTS_OG_IMAGE}
   reviewed={d.reviewed}
   ogType="article"
   modified={d.updated}
@@ -119,6 +120,12 @@ const jsonLd: Record<string, unknown>[] = [
     <h1>{d.title}</h1>
     <p class="lead">{d.description}</p>
     <p class="meta">Оновлено: <time datetime={dateIso}>{dateHuman}</time></p>
+
+    <nav class="report-start" aria-label="Як отримати рапорт">
+      <button type="button" data-generator-action="doc">Завантажити DOC</button>
+      <button type="button" data-generator-action="pdf">Завантажити PDF</button>
+      <button type="button" class="start-online" data-generator-action="open" aria-controls="generator" aria-expanded="false">Заповнити онлайн</button>
+    </nav>
 
     {
       !d.reviewed && import.meta.env.DEV && (
@@ -209,7 +216,7 @@ const jsonLd: Record<string, unknown>[] = [
           <h2>Нормативна база</h2>
           <ul>
             {d.sources.map((s) => (
-              <li><a href={s.url} rel="noopener nofollow">{s.title}</a></li>
+              <li><a href={s.url} target="_blank" rel="noopener nofollow">{s.title}</a></li>
             ))}
           </ul>
         </section>
@@ -217,3 +224,16 @@ const jsonLd: Record<string, unknown>[] = [
     }
   </article>
 </Base>
+
+<style>
+  .report-start { display: flex; flex-wrap: wrap; gap: 10px; margin: 20px 0 28px; }
+  .report-start button {
+    min-height: 46px; padding: 10px 16px; border: 1px solid var(--accent); border-radius: 9px;
+    background: transparent; color: var(--accent); font: inherit; font-weight: 650; cursor: pointer;
+  }
+  .report-start .start-online { background: var(--accent); color: var(--accent-ink); }
+  @media (max-width: 640px) {
+    .report-start { display: grid; grid-template-columns: 1fr 1fr; }
+    .report-start .start-online { grid-column: 1 / -1; grid-row: 1; }
+  }
+</style>
