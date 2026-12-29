@@ -1,0 +1,7 @@
+import type { Metadata } from 'next';
+import { getReports, reportPath, sortReports } from '@/lib/content';
+export const metadata: Metadata = { title: 'Арсенал 7 — корисні матеріали для військовослужбовців ЗСУ', description: 'Арсенал 7 — практичні матеріали для військовослужбовців ЗСУ: зразки документів, інструкції та довідкова інформація.', alternates: { canonical: '/' } };
+export default function Home() {
+  const reports = sortReports(getReports().filter((r) => !r.id.includes('/') && (r.reviewed || process.env.NODE_ENV === 'development')));
+  return <><h1 className="my-[.3em] mb-[.4em] text-[clamp(1.6rem,4.5vw,2.3rem)] leading-[1.2]">Арсенал 7</h1><p className="mt-0 text-[1.05rem] text-[#5d655b] dark:text-[#a0a89d]">Практичні матеріали для військовослужбовців ЗСУ.</p><section><h2 className="mb-2 mt-7 text-[1.35rem] leading-[1.3]"><a className="text-[#3f5d3a] dark:text-[#8fb487]" href="/raporty/">Рапорти</a></h2><p>Зразки рапортів із онлайн-генератором: заповніть дані, скопіюйте, роздрукуйте або завантажте.</p><ul className="grid list-none grid-cols-[repeat(auto-fill,minmax(260px,1fr))] gap-2.5 p-0">{reports.slice(0, 6).map((r) => <li key={r.id}><a className="block rounded-[10px] border border-[#dfe3da] bg-white px-3.5 py-3 font-semibold text-[#1b1f1a] no-underline hover:border-[#3f5d3a] dark:border-[#2e342c] dark:bg-[#1c201b] dark:text-[#e8ece4] dark:hover:border-[#8fb487]" href={reportPath(r.id)}>{r.short ?? r.title}</a></li>)}</ul><p><a className="text-[#3f5d3a] dark:text-[#8fb487]" href="/raporty/">Усі зразки рапортів →</a></p></section></>;
+}

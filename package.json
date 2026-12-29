@@ -2,12 +2,11 @@
   "name": "arsenal-7",
   "version": "1.0.0",
   "description": "",
-  "main": "index.js",
   "scripts": {
-    "test": "echo \"Error: no test specified\" && exit 1",
-    "dev": "astro dev",
-    "build": "astro build",
-    "preview": "astro preview"
+    "dev": "next dev",
+    "build": "next build --webpack",
+    "preview": "npx serve out",
+    "start": "next start"
   },
   "keywords": [],
   "author": "",
@@ -15,7 +14,19 @@
   "type": "module",
   "private": "true",
   "dependencies": {
-    "@astrojs/sitemap": "^3.7.7",
-    "astro": "^7.4.14"
+    "gray-matter": "^4.0.3",
+    "marked": "^18.4.4",
+    "next": "^16.5.3",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
+  },
+  "devDependencies": {
+    "@tailwindcss/postcss": "^4.3.5",
+    "@tailwindcss/typography": "^0.5.20",
+    "@types/node": "^26.6.12",
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
+    "tailwindcss": "^4.3.5",
+    "typescript": "^7.1.2"
   }
 }

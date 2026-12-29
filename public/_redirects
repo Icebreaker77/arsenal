@@ -1,2 +1,3 @@
 # Старые URL с префиксом /ua/ → без префикса (украинский теперь в корне).
 /ua/*  /:splat  301
+/sitemap-index.xml  /sitemap.xml  301
