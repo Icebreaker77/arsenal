@@ -74,17 +74,18 @@ npm run build    # dist/
 ## Аналитика
 
 `src/components/Analytics.astro`, подключается во всех сборках, кроме `astro dev`. ID заданы в `src/lib/site.ts`
-(не секретные — видны в HTML); переменная окружения **на этапе сборки** их переопределяет:
+(не секретные — видны в HTML):
 
 - `GTM_ID` — Google Tag Manager (`GTM-MC2V5LTQ`).
 - `GA4_ID` — Google Analytics 4 (`G-GZ6CQ4JW09`), подключается напрямую. Не добавляйте тот же поток повторно в GTM,
   иначе просмотры страниц могут учитываться дважды. Consent Mode по умолчанию `denied` — GA4 работает без cookie,
   баннер не нужен.
+- Microsoft Clarity (`100ps4w4mw5`). Форма и предпросмотр рапорта помечены для маскировки в записях Clarity.
 - `CF_BEACON_TOKEN` — Cloudflare Web Analytics (без cookie). Не нужен, если включено авто-внедрение.
 
 Генератор пушит в `dataLayer` события `report_copy`, `report_print`, `report_download` с параметром `report` (slug).
 
-Запись сессий (Clarity, Hotjar) не подключать и значения полей формы никуда не отправлять: пользователи вводят номер части и ФИО.
+Не отправлять значения полей формы в аналитику: пользователи вводят номер части и ФИО.
 
 ## OG / Schema
 
