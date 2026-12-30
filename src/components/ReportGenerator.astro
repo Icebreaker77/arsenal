@@ -35,7 +35,7 @@ for (const raw of template.replace(/\n+$/, '').split('\n')) {
   <p class="meta">Дані обробляються лише у вашому браузері й нікуди не надсилаються.</p>
 
   <div class="gen-grid">
-    <form class="gen-form" autocomplete="off" onsubmit="return false">
+    <form class="gen-form" autocomplete="off" onsubmit="return false" data-clarity-mask="true">
       {
         fields.map((f) => (
           <label class="fld">
@@ -52,7 +52,7 @@ for (const raw of template.replace(/\n+$/, '').split('\n')) {
     </form>
 
     <div class="gen-out">
-      <div class="paper" id="paper" aria-live="polite" data-nosnippet>
+      <div class="paper" id="paper" aria-live="polite" data-nosnippet data-clarity-mask="true">
         {rows.map((r) => <div class={`row ${r.align}`} set:html={r.html || '<br>'} />)}
       </div>
       <div class="gen-actions">
